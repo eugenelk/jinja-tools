@@ -1,0 +1,114 @@
+{
+   "name": "jinja-tools",
+   "displayName": "Jinja Tools",
+   "description": "Syntax highlighting, hoover and outline for Jinja templates in Visual Studio Code.",
+   "version": "0.0.1",
+   "publisher": "eugenelk",
+   "license": "MIT",
+   "repository": {
+      "type": "git",
+      "url": "https://github.com/eugenelk/jinja-tools"
+   },
+   "engines": {
+      "vscode": "^1.85.0"
+   },
+   "categories": [
+      "Programming Languages"
+   ],
+   "main": "./out/src/extension.js",
+   "activationEvents": [
+      "onStartupFinished"
+   ],
+   "contributes": {
+      "languages": [
+         {
+            "id": "jinja",
+            "aliases": [
+               "Jinja",
+               "jinja"
+            ],
+            "extensions": [
+               ".jinja"
+            ],
+            "configuration": "./src/language-configuration.json"
+         }
+      ],
+      "grammars": [
+         {
+            "language": "jinja",
+            "scopeName": "source.jinja",
+            "path": "./src/jinja.tmLanguage.json"
+         }
+      ],
+      "commands": [
+         {
+            "command": "jinjaTools.goToVariableDefinition",
+            "title": "Go to Jinja Variable Definition",
+            "category": "Jinja Tools"
+         },
+         {
+            "command": "jinjaTools.openImportedTemplate",
+            "title": "Open Imported Jinja Template",
+            "category": "Jinja Tools"
+         },
+         {
+            "command": "jinjaTools.explainToken",
+            "title": "Explain Jinja Token",
+            "category": "Jinja Tools"
+         }
+      ],
+      "menus": {
+         "editor/context": [
+            {
+               "command": "jinjaTools.goToVariableDefinition",
+               "when": "editorLangId == jinja",
+               "group": "navigation@0"
+            },
+            {
+               "command": "jinjaTools.openImportedTemplate",
+               "when": "editorLangId == jinja",
+               "group": "navigation@1"
+            },
+            {
+               "command": "jinjaTools.explainToken",
+               "when": "editorLangId == jinja",
+               "group": "navigation@2"
+            }
+         ]
+      },
+      "configuration": {
+         "title": "Jinja Tools",
+         "properties": {
+            "jinjaTools.filePatterns": {
+               "type": "array",
+               "items": {
+                  "type": "string"
+               },
+               "default": [
+                  "*.jinja"
+               ],
+               "description": "File name patterns to treat as Jinja templates, for example *.jinja or *.j2."
+            },
+            "jinjaTools.customFilterDescriptions": {
+               "type": "object",
+               "default": {},
+               "additionalProperties": {
+                  "type": "string"
+               },
+               "description": "Optional descriptions for custom Jinja filters, keyed by filter name."
+            }
+         }
+      }
+   },
+   "scripts": {
+      "compile": "tsc -p .",
+      "test": "npm run compile && node --test out/tests",
+      "package": "npm run compile && node -e \"require('node:fs').mkdirSync('_release', { recursive: true })\" && vsce package --out _release/jinja-tools.vsix"
+   },
+   "devDependencies": {
+      "@types/node": "^22.15.0",
+      "@types/vscode": "^1.85.0",
+      "@vscode/vsce": "^3.2.0",
+      "typescript": "^5.8.3"
+   }
+}

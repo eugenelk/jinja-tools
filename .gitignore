@@ -1,0 +1,36 @@
+# Rebuildable npm dependencies and compiler output
+node_modules/
+out/
+
+# Packaged extension output
+_release/
+*.vsix
+
+# Exclude files and directories whose names start with an underscore at any depth.
+_*
+
+# Local build, coverage, and test-run artifacts
+_build/
+coverage/
+.nyc_output/
+*.tsbuildinfo
+npm-debug.log*
+
+# Local environment and operating-system files
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+
+# Keep shared VS Code project configuration; ignore local workspace state.
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/*.code-snippets
+
+# VS Code/editor history
+.history/
+.vscode-test/
