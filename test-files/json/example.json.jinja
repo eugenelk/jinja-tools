@@ -1,0 +1,133 @@
+{#-
+   example.json.jinja
+   ----------------------------------------------------------------------------
+   Showcase template for the Jinja Tools extension: every JSON construct
+   (object, array, string, number, boolean, null) next to the Jinja statements
+   that generate it. The render target is JSON because of the .json.jinja
+   file name, so the outline shows both parts, merged by position.
+
+   Features to demonstrate:
+      - outline: macros, set variables, loops and conditions around JSON members
+      - fold / unfold of Jinja blocks and of JSON objects and arrays
+      - hover on filters, tests and keywords; go to variable definition
+      - open imported template (right click on the import below)
+      - diagnostics (try misspelling a filter or removing an endif)
+-#}
+{% import "macros/json_helpers.jinja" as json %}
+
+{# ---- Defaults, used when the host application supplies no value ---- #}
+{% set app = app | default({"name": "order-service", "version": "2.4.1"}) %}
+{% set environment = environment | default("staging") %}
+{% set regions = regions | default(["us-east", "eu-west", "ap-south"]) %}
+{% set features = features | default({"audit": true, "beta": false}) %}
+{% set replicas = {"production": 6, "staging": 2} %}
+{% set totals = namespace(servers=0, ports=0) %}
+
+{# One endpoint object; the method is normalized to upper case #}
+{% macro endpoint(path, method="GET", auth=true) -%}
+   {
+      "path": {{ path | tojson }},
+      "method": {{ method | upper | tojson }},
+      "auth": {{ auth | tojson }}
+   }
+{%- endmacro %}
+
+{# A JSON array of numbers on one line #}
+{% macro port_list(ports) -%}
+   [{{ ports | join(", ") }}]
+{%- endmacro %}
+
+{
+   {# ---- Scalars: string, number, boolean and null ---- #}
+   "name": "{{ app.name }}",
+   "version": "{{ app.version }}",
+   "environment": "{{ environment | upper }}",
+   "debug": {{ (environment != "production") | tojson }},
+   "replicas": {{ replicas[environment] | default(1) }},
+   "timeout": 30.5,
+   "retry": null,
+
+   {# ---- A nested object with literal members ---- #}
+   "owner": {
+      "team": "payments",
+      "contact": null,
+      "oncall": true
+   },
+
+   {# ---- A simple array built by a loop ---- #}
+   "regions": [
+   {%- for region in regions %}
+      "{{ region }}"{% if not loop.last %},{% endif %}
+   {%- endfor %}
+   ],
+
+   {# ---- An array of objects: a loop, a nested set, if / elif / else ---- #}
+   "servers": [
+   {% for region in regions %}
+      {% set ports = [80, 443] if loop.first else [443] %}
+      {% set totals.servers = totals.servers + 1 %}
+      {% set totals.ports = totals.ports + ports | length %}
+      {
+         "id": "{{ loop.index }}-{{ region }}",
+         "region": "{{ region }}",
+         "primary": {{ loop.first | tojson }},
+         {% if environment == "production" %}
+         "tier": "gold",
+         {% elif region.startswith("eu") %}
+         "tier": "silver",
+         {% else %}
+         "tier": "bronze",
+         {% endif %}
+         "ports": {{ port_list(ports) }}
+      }{% if not loop.last %},{% endif %}
+   {% endfor %}
+   ],
+
+   {# ---- An array of objects produced by a macro ---- #}
+   "endpoints": [
+      {{ endpoint("/orders") }},
+      {{ endpoint("/orders", method="post") }},
+      {{ endpoint("/health", auth=false) }}
+   ],
+
+   {# ---- An empty list falls back to the for loop's else branch ---- #}
+   "alerts": [
+   {% for alert in alerts | default([]) %}
+      "{{ alert }}"{% if not loop.last %},{% endif %}
+   {% else %}
+      "none"
+   {% endfor %}
+   ],
+
+   {# ---- An object built from a dictionary ---- #}
+   "features": {
+   {% for name, enabled in features.items() | sort %}
+      "{{ name }}": {{ enabled | tojson }}{{ "," if not loop.last }}
+   {% endfor %}
+   },
+
+   {# ---- A scoped variable ---- #}
+   {% with limit = 100 if environment == "production" else 20 %}
+   "limits": {
+      "rate": {{ limit }},
+      "burst": {{ limit * 2 }}
+   },
+   {% endwith %}
+
+   {# ---- A call block hands its body to the imported macro ---- #}
+   {% call json.section("storage") %}
+      {{ json.kv("engine", "postgres") }}
+      {{ json.kv("pool", 10, last=true) }}
+   {% endcall %}
+
+   {# ---- Filter block, and text that must not be evaluated ---- #}
+   "label": "{% filter upper %}{{ app.name }}{% endfilter %}",
+   "template": "{% raw %}Hello {{ user.name }}{% endraw %}",
+
+   {# ---- Values collected by the loops above ---- #}
+   "summary": {
+      {{ json.kv("servers", totals.servers) }}
+      {{ json.kv("ports", totals.ports) }}
+      {{ json.kv("regions", regions | length, last=true) }}
+   }
+}

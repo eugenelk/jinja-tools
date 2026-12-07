@@ -1,0 +1,74 @@
+{# target: h #}
+{#- ---------------------------------------------------------------------------
+   module.h.jinja
+   Public C header of a generated module: include guard, constants, enums,
+   structs and function prototypes.
+
+   Exercises: import with a macro library, include of a shared partial, set,
+   for / else loops, if / else, filters and a non standard filter (userfilter2).
+   Sample context: context/module.context.json
+--------------------------------------------------------------------------- -#}
+{% import "macros/c_helpers.jinja" as c %}
+{% set guard = c.guard(module.name) | trim %}
+{% set prefix = module.prefix | default(module.name | replace("-", "_")) %}
+{% include "partials/license_header.jinja" %}
+
+#ifndef {{ guard }}
+#define {{ guard }}
+
+#include <stddef.h>  /* for size_t */
+
+{# One include per distinct header, sorted #}
+{% for header in includes | default([]) | unique | sort %}
+#include <{{ header }}>
+{% endfor %}
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+{# Constants #}
+{% for d in defines | default([]) %}
+#define {{ prefix | upper }}_{{ d.name }} {{ d.value }}
+{% endfor %}
+
+{# Enumerations, values are prefixed with the module and enum names #}
+{% for e in enums | default([]) %}
+typedef enum {
+   {% for v in e.members %}
+   {{ prefix | upper }}_{{ e.name | upper }}_{{ v.name }} = {{ v.value }}{{ "," if not loop.last }}
+   {% endfor %}
+} {{ prefix }}_{{ e.name }}_t;
+
+{% endfor %}
+{# Structures with optional documentation per field #}
+{% for s in structs | default([]) %}
+typedef struct {
+   {% for f in s.fields %}
+   {% if f.doc is defined %}
+   {{ c.doc(f.doc) }}
+   {% endif %}
+   {{ f.type }} {{ f.name | userfilter2 }};
+   {% else %}
+   char unused_; /* a struct needs at least one member */
+   {% endfor %}
+} {{ prefix }}_{{ s.name }}_t;
+
+{% endfor %}
+{# Prototypes of the public functions; static ones stay out of the header #}
+{% for fn in functions | default([]) | rejectattr("static") %}
+{% if fn.doc %}
+{{ c.doc(fn.doc) }}
+{% endif %}
+{{ c.prototype(prefix, fn) }};
+{% endfor %}
+{% if features.logging | default(false) %}
+
+void {{ prefix }}_log(const char *format, ...);
+{% endif %}
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* {{ guard }} */

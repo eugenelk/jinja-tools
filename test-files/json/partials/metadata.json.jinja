@@ -1,0 +1,14 @@
+{#- Included by base/api_base.json.jinja; shares the parent context -#}
+{% import "macros/json_helpers.jinja" as json with context %}
+{% from "macros/validators.jinja" import is_url %}
+{
+   {{ json.kv("name", service.name | trim | title) }}
+   {{ json.kv("version", service.version | default("0.0.0")) }}
+   {{ json.kv("description", service.description | default("") | striptags | truncate(120, true)) }}
+   {{ json.kv("owner", service.owner | default("unknown") | userfilter5) }}
+   {%- if service.homepage is defined and is_url(service.homepage) | trim == "true" %}
+   {{ json.kv("homepage", service.homepage) }}
+   {%- endif %}
+   {{ json.kv("tags", service.tags | default([]) | map("lower") | unique | sort | list) }}
+   {{ json.kv("created", created | default("n/a") | userfilter6("iso8601", utc=true), last=true) }}
+}

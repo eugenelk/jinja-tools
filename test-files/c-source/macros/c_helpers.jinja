@@ -1,0 +1,33 @@
+{#-
+   c_helpers.jinja
+   ----------------------------------------------------------------------------
+   Macros shared by the C and C++ templates in this folder. Import with:
+      {% import "macros/c_helpers.jinja" as c %}
+      {% from "macros/c_helpers.jinja" import doc as comment %}
+
+   Filters named userfilterN are provided by the host application at runtime.
+-#}
+
+{#- Include guard macro name, for example "sensor-hub" becomes SENSOR_HUB_H -#}
+{% macro guard(name) -%}
+   {{ (name | upper | replace("-", "_")) ~ "_H" }}
+{%- endmacro %}
+
+{#- One line documentation comment, indented by `indent` spaces -#}
+{% macro doc(text, indent=0) -%}
+   {{ " " * indent }}/** {{ text | trim | truncate(70, true) }} */
+{%- endmacro %}
+
+{#- Comma separated parameter list, `void` when there are none -#}
+{% macro param_list(params) -%}
+   {%- for p in params | default([], true) -%}
+      {{ p.type }} {{ p.name }}{{ ", " if not loop.last }}
+   {%- else -%}
+      void
+   {%- endfor -%}
+{%- endmacro %}
+
+{#- Function prototype without the trailing semicolon or body -#}
+{% macro prototype(prefix, fn, linkage="") -%}
+   {{ linkage ~ " " if linkage }}{{ fn.returns | default("void") }} {{ prefix }}_{{ fn.name | userfilter0 }}({{ param_list(fn.params) }})
+{%- endmacro %}

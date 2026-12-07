@@ -15,7 +15,7 @@ export interface TemplateVariableReference {
    offset: number;
 }
 
-interface TemplateTag {
+export interface TemplateTag {
    kind: "statement" | "expression" | "comment";
    body: string;
    bodyOffset: number;
@@ -59,6 +59,10 @@ export function findTemplateVariableAt(
             continue;
          }
          const rootName = chain[0].split(".")[0];
+         // Whatever follows a pipe is a filter name, even across line breaks.
+         if (/\|\s*$/.test(tag.body.slice(0, start))) {
+            return undefined;
+         }
          if (keywords.has(rootName) || builtins.has(rootName)) {
             return undefined;
          }
@@ -166,6 +170,39 @@ export function getTemplateVariableDefinitions(text: string): TemplateVariableDe
 }
 
 /**
+ * Describes a template variable kind for hovers and completion documentation.
+ *
+ * @param definition Variable definition to describe.
+ * @returns A short label such as `template variable (set)` or `imported template`.
+ */
+export function describeTemplateVariableKind(definition: TemplateVariableDefinition): string {
+   if (definition.kind === "import") {
+      return definition.importedName ? "imported template variable" : "imported template";
+   }
+   return `template variable (${definition.kind})`;
+}
+
+/**
+ * Formats the markdown shown for a template variable in hovers and completion documentation.
+ *
+ * @param definition Variable definition to describe.
+ * @param definitionLine Source line holding the definition.
+ * @param importedFrom Template path the variable was imported from, when it is an import.
+ */
+export function formatTemplateVariableDocs(
+   definition: TemplateVariableDefinition,
+   definitionLine: string,
+   importedFrom?: string,
+): string {
+   let markdown = `${describeTemplateVariableKind(definition)}: \`${definition.name}\`\n\n`;
+   markdown += `Defined by \`${definitionLine.trim().replace(/`/g, "\\`")}\``;
+   if (importedFrom) {
+      markdown += `\n\nImported from \`${importedFrom}\``;
+   }
+   return markdown;
+}
+
+/**
  * Resolves the closest definition for a name, preferring preceding definitions.
  */
 export function findTemplateVariableDefinition(
@@ -179,7 +216,14 @@ export function findTemplateVariableDefinition(
       .sort((left, right) => right.offset - left.offset)[0] ?? matches[0];
 }
 
-function getTemplateTags(text: string): TemplateTag[] {
+/**
+ * Splits template text into closed Jinja tags. An unclosed trailing tag is ignored.
+ *
+ * @param text Full template text.
+ * @returns Tags in document order with the offset of their body, excluding delimiters
+ * and whitespace-control markers.
+ */
+export function getTemplateTags(text: string): TemplateTag[] {
    const tags: TemplateTag[] = [];
    const openPattern = /\{[{%#]/g;
    let opening: RegExpExecArray | null;

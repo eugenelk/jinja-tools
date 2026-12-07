@@ -1,0 +1,15 @@
+{
+   "extends": "./tsconfig.json",
+   "compilerOptions": {
+      "outDir": "_build/package/src",
+      "rootDir": "src",
+      "sourceMap": false
+   },
+   "include": [
+      "src/**/*.ts"
+   ],
+   "exclude": [
+      "node_modules",
+      "_build"
+   ]
+}

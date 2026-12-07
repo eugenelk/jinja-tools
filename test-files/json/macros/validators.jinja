@@ -1,0 +1,29 @@
+{#-
+   validators.jinja
+   Macros that validate context values and raise a rendering error early.
+   Import with:
+      {% from "macros/validators.jinja" import require, one_of %}
+-#}
+
+{#- Aborts rendering when a mandatory value is undefined or empty -#}
+{% macro require(value, label) -%}
+   {%- if value is not defined or value is none or value == "" -%}
+      {{ userfilter3("Missing required value: " ~ label) }}
+   {%- endif -%}
+{%- endmacro %}
+
+{#- Returns the value when it is one of the allowed choices, else the fallback -#}
+{% macro one_of(value, choices, fallback=none) -%}
+   {%- if value in choices -%}
+      {{ value }}
+   {%- elif fallback is not none -%}
+      {{ fallback }}
+   {%- else -%}
+      {{ userfilter4(value, choices) }}
+   {%- endif -%}
+{%- endmacro %}
+
+{#- "true" when the string looks like an http(s) URL -#}
+{% macro is_url(value) -%}
+   {{- "true" if value is string and (value.startswith("http://") or value.startswith("https://")) else "false" -}}
+{%- endmacro %}

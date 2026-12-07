@@ -25,6 +25,7 @@ export interface JinjaExplanation {
    kind: JinjaTokenKind;
    description: string;
    context: string;
+   /** Official documentation URL; empty for tokens without official docs, such as custom filters. */
    documentationUrl: string;
    custom: boolean;
    syntaxPreview?: string;
@@ -252,7 +253,7 @@ export function explainJinjaAt(
    const after = content.slice(token.end);
    const context = getContext(span.kind, token.name, before, after);
 
-   if (token.kind === "member") {
+   if (token.kind === "member" && !isFilter(before)) {
       const loopMember = /^loop\.([A-Za-z_][A-Za-z0-9_]*)$/.exec(token.name);
       if (loopMember && loopAttributes[loopMember[1]]) {
          return explanation(
@@ -282,19 +283,7 @@ export function explainJinjaAt(
 
    if (span.kind === "expression" || span.kind === "statement") {
       if (isFilter(before)) {
-         const standardDescription = filters[token.name];
-         if (standardDescription) {
-            return explanation(token.name, "filter", standardDescription, context, filterDocs);
-         }
-
-         return explanation(
-            token.name,
-            "filter",
-            customFilterDescriptions[token.name] ?? "This filter is not part of Jinja's built-in filters.",
-            context,
-            filterDocs,
-            true,
-         );
+         return explainFilterName(token.name, context, customFilterDescriptions);
       }
 
       if (isTest(before) && tests[token.name]) {
@@ -322,6 +311,39 @@ export function explainJinjaAt(
    }
 
    return undefined;
+}
+
+/**
+ * Returns the names of all standard Jinja filters in alphabetical order.
+ */
+export function getStandardFilterNames(): string[] {
+   return Object.keys(filters).sort();
+}
+
+/**
+ * Explains a filter by name.
+ *
+ * Standard filters link to the official documentation. Any other name is a
+ * custom filter supplied by the rendering application: it has no official
+ * documentation URL and uses the configured description when one exists.
+ *
+ * @param name Filter name as written after the pipe.
+ * @param context Source context shown with the explanation.
+ * @param customFilterDescriptions Optional descriptions keyed by custom filter name.
+ */
+export function explainFilterName(
+   name: string,
+   context: string,
+   customFilterDescriptions: Readonly<Record<string, string>> = {},
+): JinjaExplanation {
+   if (Object.hasOwn(filters, name)) {
+      return explanation(name, "filter", filters[name], context, filterDocs);
+   }
+
+   const description = Object.hasOwn(customFilterDescriptions, name)
+      ? customFilterDescriptions[name]
+      : "This filter is not part of Jinja's built-in filters.";
+   return explanation(name, "filter", description, context, "", true);
 }
 
 /**
@@ -385,7 +407,10 @@ export function formatJinjaHover(
       }
    }
 
-   return `${label}:\n\n\`\`\`jinja\n${syntax}\n\`\`\`\n\n${description}\n\n${explanation.context}\n\n[Official Jinja documentation](${explanation.documentationUrl})`;
+   const link = explanation.documentationUrl
+      ? `\n\n[Official Jinja documentation](${explanation.documentationUrl})`
+      : "";
+   return `${label}:\n\n\`\`\`jinja\n${syntax}\n\`\`\`\n\n${description}\n\n${explanation.context}${link}`;
 }
 
 function escapeRemoteMarkdown(value: string): string {

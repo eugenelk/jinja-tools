@@ -1,0 +1,56 @@
+{#-
+   api_service.json.jinja
+   ----------------------------------------------------------------------------
+   Main test template: renders a complete JSON API description.
+
+   Exercises:
+      - template inheritance loaded by API name (extends / block / super)
+      - several import / from-import / include sub-templates
+      - filters, tests, loops, conditionals, set, macros, call blocks
+      - non standard filters (userfilterN) supplied by the host application
+      - line and block comments
+
+   Sample context: test-files/context/api_service.context.json
+-#}
+{% extends "base/api_base.json.jinja" %}
+{% import "macros/json_helpers.jinja" as json %}
+{% from "macros/validators.jinja" import one_of, is_url as looks_like_url %}
+
+{# Variables defined here are visible inside the blocks below #}
+{% set environment = environment | default("staging") %}
+{% set trace = true %}
+{% set published = endpoints | default([]) | rejectattr("hidden") | list %}
+{% set total_params = namespace(count=0) %}
+
+{#- Overrides the default metadata with a richer description -#}
+{% block metadata %}
+   {{ super() }}
+   {# Counts are computed by the child, the base knows nothing about them #}
+   {% for endpoint in published %}
+      {% set total_params.count = total_params.count + (endpoint.params | default([]) | length) %}
+   {% endfor %}
+   "stats": {
+      {{ json.kv("endpointCount", published | length) }}
+      {{ json.kv("parameterCount", total_params.count) }}
+      {{ json.kv("methods", published | map(attribute="method") | map("upper") | unique | sort | list) }}
+      {{ json.kv("slowest", published | map(attribute="latency") | max | default(0) | userfilter9) }}
+      {{ json.kv("homepageIsUrl", looks_like_url(service.homepage | default("")) | trim == "true", last=true) }}
+   },
+{% endblock %}
+
+{% block endpoints %}
+   {% include "partials/endpoints.json.jinja" %}
+{% endblock %}
+
+{% block extensions %}
+   "extensions": {
+      {# Free form keys come from the application supplied filters #}
+      {{ json.kv("checksum", service | tojson | userfilter0 | userfilter1("sha256")) }}
+      {{ json.kv("groups", published | groupby("method") | map(attribute="grouper") | list) }}
+      {% for key, value in (extras | default({})).items() | sort %}
+      {{ json.kv(key | lower | replace("-", "_"), value | userfilter2) }}
+      {% endfor %}
+      "literal": "{% raw %}{{ this is emitted literally and never evaluated }}{% endraw %}",
+      {{ json.kv("generated", range(1, 4) | list | sum | string | userfilter3(prefix="build-"), last=true) }}
+   }
+{% endblock %}

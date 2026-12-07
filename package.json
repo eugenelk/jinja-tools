@@ -1,10 +1,11 @@
 {
    "name": "jinja-tools",
    "displayName": "Jinja Tools",
-   "description": "Syntax highlighting, hoover and outline for Jinja templates in Visual Studio Code.",
-   "version": "0.0.1",
+   "description": "Syntax highlighting, completion, basic error parsing and outline for Jinja templates in Visual Studio Code.",
+   "version": "0.0.4",
    "publisher": "eugenelk",
    "license": "MIT",
+   "icon": "media/icon.png",
    "repository": {
       "type": "git",
       "url": "https://github.com/eugenelk/jinja-tools"
@@ -15,7 +16,7 @@
    "categories": [
       "Programming Languages"
    ],
-   "main": "./out/src/extension.js",
+   "main": "./_build/out/src/extension.js",
    "activationEvents": [
       "onStartupFinished"
    ],
@@ -30,7 +31,11 @@
             "extensions": [
                ".jinja"
             ],
-            "configuration": "./src/language-configuration.json"
+            "configuration": "./src/language-configuration.json",
+            "icon": {
+               "light": "./media/jinja-tools-icon.svg",
+               "dark": "./media/jinja-tools-icon.svg"
+            }
          }
       ],
       "grammars": [
@@ -40,6 +45,22 @@
             "path": "./src/jinja.tmLanguage.json"
          }
       ],
+      "configurationDefaults": {
+         "editor.tokenColorCustomizations": {
+            "textMateRules": [
+               {
+                  "name": "Jinja delimiters ({% and {{ with their whitespace control)",
+                  "scope": [
+                     "entity.other.jinja.delimiter.tag",
+                     "variable.entity.other.jinja.delimiter"
+                  ],
+                  "settings": {
+                     "foreground": "#FFD700"
+                  }
+               }
+            ]
+         }
+      },
       "commands": [
          {
             "command": "jinjaTools.goToVariableDefinition",
@@ -55,9 +76,198 @@
             "command": "jinjaTools.explainToken",
             "title": "Explain Jinja Token",
             "category": "Jinja Tools"
+         },
+         {
+            "command": "jinjaTools.foldAll",
+            "title": "Fold All Jinja Blocks",
+            "category": "Jinja Tools",
+            "icon": "$(collapse-all)"
+         },
+         {
+            "command": "jinjaTools.unfoldAll",
+            "title": "Unfold All Jinja Blocks",
+            "category": "Jinja Tools",
+            "icon": "$(expand-all)"
+         },
+         {
+            "command": "jinjaTools.foldTarget",
+            "title": "Fold All Render Target Blocks",
+            "category": "Jinja Tools"
+         },
+         {
+            "command": "jinjaTools.unfoldTarget",
+            "title": "Unfold All Render Target Blocks",
+            "category": "Jinja Tools"
+         },
+         {
+            "command": "jinjaTools.foldEverything",
+            "title": "Fold All Jinja and Render Target Blocks",
+            "category": "Jinja Tools"
+         },
+         {
+            "command": "jinjaTools.unfoldEverything",
+            "title": "Unfold All Jinja and Render Target Blocks",
+            "category": "Jinja Tools"
+         },
+         {
+            "command": "jinjaTools.outline.showAll",
+            "title": "$(combine) Both Jinja and Render Target",
+            "category": "Jinja Tools › Outline"
+         },
+         {
+            "command": "jinjaTools.outline.showJinja",
+            "title": "$(filter) Jinja Only",
+            "category": "Jinja Tools › Outline"
+         },
+         {
+            "command": "jinjaTools.outline.showTarget",
+            "title": "$(symbol-structure) Render Target Only",
+            "category": "Jinja Tools › Outline"
+         },
+         {
+            "command": "jinjaTools.outline.collapseAll",
+            "title": "$(collapse-all) Collapse All Outline Items",
+            "category": "Jinja Tools › Outline"
+         },
+         {
+            "command": "jinjaTools.outline.expandAll",
+            "title": "$(expand-all) Expand All Outline Items",
+            "category": "Jinja Tools › Outline"
+         },
+         {
+            "command": "jinjaTools.outline.collapseJinja",
+            "title": "Collapse Jinja Outline Items",
+            "category": "Jinja Tools › Outline"
+         },
+         {
+            "command": "jinjaTools.outline.expandJinja",
+            "title": "Expand Jinja Outline Items",
+            "category": "Jinja Tools › Outline"
+         },
+         {
+            "command": "jinjaTools.outline.collapseTarget",
+            "title": "Collapse Render Target Outline Items",
+            "category": "Jinja Tools › Outline"
+         },
+         {
+            "command": "jinjaTools.outline.expandTarget",
+            "title": "Expand Render Target Outline Items",
+            "category": "Jinja Tools › Outline"
+         }
+      ],
+      "submenus": [
+         {
+            "id": "jinjaTools.outlineMode.all",
+            "label": "Current View: Jinja and Render Target",
+            "icon": "media/icon.png"
+         },
+         {
+            "id": "jinjaTools.outlineMode.jinja",
+            "label": "Current View: Jinja Only",
+            "icon": "media/icon.png"
+         },
+         {
+            "id": "jinjaTools.outlineMode.target",
+            "label": "Current View: Render Target Only",
+            "icon": "media/icon.png"
+         },
+         {
+            "id": "jinjaTools.outlineFolding",
+            "label": "Collapse or Expand Outline",
+            "icon": "$(fold)"
          }
       ],
       "menus": {
+         "view/title": [
+            {
+               "submenu": "jinjaTools.outlineMode.all",
+               "when": "view == outline && jinjaTools.outline.active && jinjaTools.outlineMode == all",
+               "group": "navigation@20"
+            },
+            {
+               "submenu": "jinjaTools.outlineMode.jinja",
+               "when": "view == outline && jinjaTools.outline.active && jinjaTools.outlineMode == jinja",
+               "group": "navigation@20"
+            },
+            {
+               "submenu": "jinjaTools.outlineMode.target",
+               "when": "view == outline && jinjaTools.outline.active && jinjaTools.outlineMode == target",
+               "group": "navigation@20"
+            },
+            {
+               "submenu": "jinjaTools.outlineFolding",
+               "when": "view == outline && jinjaTools.outline.active",
+               "group": "navigation@21"
+            }
+         ],
+         "jinjaTools.outlineMode.all": [
+            {
+               "command": "jinjaTools.outline.showJinja",
+               "group": "1@2"
+            },
+            {
+               "command": "jinjaTools.outline.showTarget",
+               "group": "1@3"
+            }
+         ],
+         "jinjaTools.outlineMode.jinja": [
+            {
+               "command": "jinjaTools.outline.showAll",
+               "group": "1@1"
+            },
+            {
+               "command": "jinjaTools.outline.showTarget",
+               "group": "1@3"
+            }
+         ],
+         "jinjaTools.outlineMode.target": [
+            {
+               "command": "jinjaTools.outline.showAll",
+               "group": "1@1"
+            },
+            {
+               "command": "jinjaTools.outline.showJinja",
+               "group": "1@2"
+            }
+         ],
+         "jinjaTools.outlineFolding": [
+            {
+               "command": "jinjaTools.outline.collapseAll",
+               "group": "1_all@1"
+            },
+            {
+               "command": "jinjaTools.outline.expandAll",
+               "group": "1_all@2"
+            },
+            {
+               "command": "jinjaTools.outline.collapseJinja",
+               "group": "2_jinja@1"
+            },
+            {
+               "command": "jinjaTools.outline.expandJinja",
+               "group": "2_jinja@2"
+            },
+            {
+               "command": "jinjaTools.outline.collapseTarget",
+               "group": "3_target@1"
+            },
+            {
+               "command": "jinjaTools.outline.expandTarget",
+               "group": "3_target@2"
+            }
+         ],
+         "editor/title": [
+            {
+               "command": "jinjaTools.foldAll",
+               "when": "editorLangId == jinja",
+               "group": "navigation@1"
+            },
+            {
+               "command": "jinjaTools.unfoldAll",
+               "when": "editorLangId == jinja",
+               "group": "navigation@2"
+            }
+         ],
          "editor/context": [
             {
                "command": "jinjaTools.goToVariableDefinition",
@@ -73,6 +283,16 @@
                "command": "jinjaTools.explainToken",
                "when": "editorLangId == jinja",
                "group": "navigation@2"
+            },
+            {
+               "command": "jinjaTools.foldAll",
+               "when": "editorLangId == jinja",
+               "group": "jinjaFolding@1"
+            },
+            {
+               "command": "jinjaTools.unfoldAll",
+               "when": "editorLangId == jinja",
+               "group": "jinjaFolding@2"
             }
          ]
       },
@@ -96,19 +316,36 @@
                   "type": "string"
                },
                "description": "Optional descriptions for custom Jinja filters, keyed by filter name."
+            },
+            "jinjaTools.outline.controlFlow": {
+               "type": "boolean",
+               "default": true,
+               "description": "Show control-flow statements (if, for, with, call, filter, autoescape, trans) in the outline. When off, only macros, blocks, variables, imports and the render target's structure are shown."
+            },
+            "jinjaTools.outline.jinjaMarker": {
+               "type": "string",
+               "default": "[J]",
+               "description": "Text put in front of the name of every Jinja item in the outline, so Jinja items can be told from the render target's items. A colored emoji such as 🟣 can be used instead. Leave empty for no marker."
+            },
+            "jinjaTools.diagnostics.enabled": {
+               "type": "boolean",
+               "default": true,
+               "description": "Report Jinja statement and expression errors, misused standard filters, templates that cannot be found, and variables that are set but never used."
             }
          }
       }
    },
    "scripts": {
       "compile": "tsc -p .",
-      "test": "npm run compile && node --test out/tests",
-      "package": "npm run compile && node -e \"require('node:fs').mkdirSync('_release', { recursive: true })\" && vsce package --out _release/jinja-tools.vsix"
+      "test": "npm run compile && node --test _build/out/tests",
+      "package": "node scripts/package.js"
    },
    "devDependencies": {
       "@types/node": "^22.15.0",
       "@types/vscode": "^1.85.0",
-      "@vscode/vsce": "^3.2.0",
-      "typescript": "^5.8.3"
+      "@vscode/vsce": "^4.1.1",
+      "typescript": "^5.8.3",
+      "vscode-oniguruma": "^2.0.1",
+      "vscode-textmate": "^9.4.1"
    }
 }

@@ -1,0 +1,8 @@
+{#- Renders the `endpoints` array by including endpoint.json.jinja per item -#}
+"endpoints": [
+   {% for endpoint in endpoints | default([]) | rejectattr("hidden") | sort(attribute="path") %}
+      {% include "partials/endpoint.json.jinja" %}{{ "," if not loop.last }}
+   {% else %}
+      {# No endpoints supplied by the caller #}
+   {% endfor %}
+],

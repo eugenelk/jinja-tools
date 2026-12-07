@@ -8,11 +8,11 @@
       "args": [
         "--disable-extensions",
         "--extensionDevelopmentPath=${workspaceFolder}",
-        "${workspaceFolder}/_test-files"
+        "${workspaceFolder}/test-files"
       ],
       "preLaunchTask": "Compile Extension",
       "outFiles": [
-        "${workspaceFolder}/out/**/*.js"
+        "${workspaceFolder}/_build/out/**/*.js"
       ],
       "skipFiles": [
         "<node_internals>/**"

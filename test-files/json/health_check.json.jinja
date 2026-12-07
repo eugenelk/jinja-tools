@@ -1,0 +1,42 @@
+{#-
+   health_check.json.jinja
+   Smaller second target: extends the same base template, but only overrides
+   the blocks it needs and uses a different mix of statements and filters.
+-#}
+{%- extends "base/api_base.json.jinja" -%}
+{%- from "macros/json_helpers.jinja" import dict_to_object, string_list -%}
+{%- import "macros/validators.jinja" as check -%}
+
+{# Whitespace control variants: {%- -%}, {{- -}} and {%+ +%} are all used #}
+{%- set checks = checks | default([]) -%}
+{%- set failing = checks | rejectattr("ok") | map(attribute="name") | list -%}
+{%- set status = "down" if failing | length == checks | length and checks else ("degraded" if failing else "up") -%}
+
+{%- block metadata %}
+   "metadata": {{ dict_to_object({"kind": "health", "status": status, "node": node | default(none) | userfilter4}) }},
+{%- endblock %}
+
+{%- block security %}
+{# Health endpoints are public, so the security block is intentionally empty #}
+   "security": {"type": {{ check.one_of(none, ["none"], "none") | trim | tojson }}},
+{%- endblock %}
+
+{%- block endpoints %}
+   "checks": [
+   {%- for item in checks %}
+      {
+         "name": {{ item.name | userfilter5 | tojson }},
+         "ok": {{ item.ok | tojson }},
+         "latencyMs": {{ (item.latency | default(0) * 1000) | int | tojson }},
+         "labels": {{ string_list(item.labels | default([]), "lower") }}
+      }{{ "," if not loop.last }}
+   {%- endfor %}
+   ],
+   "failing": {{ failing | tojson }},
+{%+ endblock %}
+
+{%- block extensions %}
+   "extensions": {
+      "uptimeSeconds": {{ uptime | default(0) | int | userfilter6(unit="s") | tojson }}
+   }
+{%- endblock %}

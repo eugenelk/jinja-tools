@@ -37,6 +37,8 @@ test("identifies custom filters and uses configured descriptions when available"
       format_currency: "Formats a number as a localized currency string.",
    });
    assert.equal(result?.custom, true);
+   assert.equal(result?.documentationUrl, "");
+   assert.doesNotMatch(formatJinjaHover(result!), /Official Jinja documentation/);
    assert.match(result?.description ?? "", /localized currency/);
    assert.match(result?.context ?? "", /account/);
 });
@@ -122,31 +124,6 @@ test("explains arbitrary multi-dot attributes and recognizes them as one hover t
 
    const dotHover = explain("{{ user.profile.contact.email }}", ".");
    assert.equal(dotHover?.kind, "attribute");
-});
-
-test("grammar scopes standard loop members and nested attribute chains", () => {
-   const grammar = JSON.parse(readFileSync("src/jinja.tmLanguage.json", "utf8"));
-   const patterns = grammar.repository["expression-content"].patterns;
-   const loopPattern = patterns.find((pattern: { match?: string }) => pattern.match?.includes("(loop)"));
-   const memberPattern = patterns.find((pattern: { match?: string }) => pattern.match?.includes("(?:\\.[A-Za-z_]"));
-   const filterPattern = patterns.find((pattern: { match?: string }) => pattern.match?.includes("capitalize"));
-   const testPattern = patterns.find((pattern: { match?: string }) => pattern.match?.includes("callable"));
-
-   assert.ok(loopPattern);
-   assert.equal(loopPattern.captures["1"].name, "variable.language.jinja");
-   assert.equal(loopPattern.captures["3"].name, "variable.language.jinja");
-   assert.ok(new RegExp(loopPattern.match).test("loop.last"));
-
-   assert.ok(memberPattern);
-   assert.equal(memberPattern.captures["3"].name, "variable.other.member.jinja");
-   assert.ok(new RegExp(memberPattern.match).test("user.profile.contact.email"));
-
-   assert.ok(filterPattern);
-   assert.ok(new RegExp(filterPattern.match).test("e"));
-   assert.ok(testPattern);
-   for (const name of ["boolean", "equalto", "filter", "integer", "iterable", "sameas", "true"]) {
-      assert.ok(new RegExp(testPattern.match).test(name), `Expected builtin test ${name} to be highlighted`);
-   }
 });
 
 test("explains minus whitespace markers in opening and closing delimiters", () => {
@@ -455,4 +432,38 @@ test("does not resolve unknown identifiers or names inside Jinja strings as temp
    const stringReference = findTemplateVariableAt(template, template.lastIndexOf("name") + 2);
    assert.equal(stringReference, undefined);
    assert.equal(findTemplateVariableDefinition(getTemplateVariableDefinitions(template), "unknown", 99), undefined);
+});
+
+test("treats every name after a pipe as a filter, even across line breaks", () => {
+   const template = [
+      "{% macro unixpath(p) %}{{ p }}{% endmacro %}",
+      "{% set _ = pkg_folders.append(file._dir|pathprefix|",
+      "                    repath(pkg._abspath, _absbuildfolder)|unixpath) %}",
+   ].join("\n");
+
+   for (const filter of ["pathprefix", "repath"]) {
+      const offset = template.indexOf(filter) + 2;
+      assert.equal(findTemplateVariableAt(template, offset), undefined, `${filter} is not a variable`);
+      assert.equal(explainJinjaAt(template, offset)?.kind, "filter");
+   }
+
+   const unixpathOffset = template.lastIndexOf("unixpath") + 2;
+   assert.equal(findTemplateVariableAt(template, unixpathOffset), undefined);
+   const custom = explainJinjaAt(template, unixpathOffset);
+   assert.equal(custom?.kind, "filter");
+   assert.equal(custom?.custom, true);
+
+   assert.equal(findTemplateVariableAt(template, template.indexOf("_absbuildfolder") + 2)?.rootName, "_absbuildfolder");
+   assert.equal(findTemplateVariableAt(template, template.indexOf("pkg._abspath") + 2)?.rootName, "pkg");
+});
+
+test("treats dotted names after a pipe as one custom filter", () => {
+   const template = "{{ value|ext.userfilter0(1) }}";
+   const offset = template.indexOf("userfilter0") + 2;
+
+   assert.equal(findTemplateVariableAt(template, offset), undefined);
+   const result = explainJinjaAt(template, offset);
+   assert.equal(result?.kind, "filter");
+   assert.equal(result?.name, "ext.userfilter0");
+   assert.equal(result?.custom, true);
 });

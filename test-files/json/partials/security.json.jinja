@@ -1,0 +1,18 @@
+{#- Included by base/api_base.json.jinja; renders the "security" key -#}
+{% from "macros/json_helpers.jinja" import string_list, section %}
+{% from "macros/validators.jinja" import one_of %}
+{% set auth = service.auth | default({}) %}
+{% set auth_type = one_of(auth.type | default("none"), ["none", "basic", "bearer", "oauth2"], "none") | trim %}
+"security": {
+   "type": {{ auth_type | tojson }},
+   {# Scopes only make sense for OAuth2 #}
+   {% if auth_type == "oauth2" %}
+   "scopes": {{ string_list(auth.scopes, "upper") }},
+   {% elif auth_type in ["basic", "bearer"] %}
+   "header": {{ ("Authorization: " ~ auth_type | capitalize) | tojson }},
+   {% endif %}
+   {% call section("rateLimit", last=true) %}
+      "perMinute": {{ auth.rate_limit | default(60) | int | userfilter7 }},
+      "burst": {{ (auth.rate_limit | default(60) * 2) | round(0, "floor") | int }}
+   {% endcall %}
+},

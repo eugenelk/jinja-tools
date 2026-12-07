@@ -1,0 +1,28 @@
+{#-
+   Included once per endpoint from a loop. Expects `endpoint` (set by the
+   including template's loop) to be available in the context.
+-#}
+{% from "macros/json_helpers.jinja" import kv, string_list %}
+{% from "macros/validators.jinja" import one_of as enum_check %}
+{
+   {{ kv("path", "/" ~ endpoint.path | trim("/") | replace(" ", "-")) }}
+   {{ kv("method", enum_check(endpoint.method | upper, ["GET", "POST", "PUT", "PATCH", "DELETE"], "GET") | trim) }}
+   {{ kv("summary", endpoint.summary | default("No summary") | userfilter8(max=80)) }}
+   {% if endpoint.deprecated | default(false) %}
+   {{ kv("deprecated", true) }}
+   {% endif %}
+   "parameters": [
+      {% for param in endpoint.params | default([]) | rejectattr("enabled", "equalto", false) %}
+      {
+         {{ kv("name", param.name) }}
+         {{ kv("in", param.in | default("query")) }}
+         {{ kv("required", param.required | default(false)) }}
+         {{ kv("type", param.type | default("string")) }}
+         {{ kv("position", loop.index0 ~ "/" ~ loop.length, last=true) }}
+      }{{ "," if not loop.last }}
+      {% else %}
+      {# Empty parameter list is valid JSON #}
+      {% endfor %}
+   ],
+   {{ kv("responses", endpoint.responses | default({"200": "OK"}) | items | map("join", ": ") | list, last=true) }}
+}

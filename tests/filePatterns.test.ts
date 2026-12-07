@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { matchesJinjaFile } from "../src/filePatterns";
 
@@ -9,6 +9,16 @@ test("the extension manifest configures *.jinja as the default pattern", () => {
       manifest.contributes.configuration.properties["jinjaTools.filePatterns"].default;
 
    assert.deepEqual(defaultPatterns, ["*.jinja"]);
+});
+
+test("the Jinja language contributes the extension icon as its file icon", () => {
+   const manifest = JSON.parse(readFileSync("package.json", "utf8"));
+   const language = manifest.contributes.languages.find((item: { id: string }) => item.id === "jinja");
+
+   for (const path of [language.icon.light, language.icon.dark]) {
+      assert.equal(path, "./media/jinja-tools-icon.svg");
+      assert.ok(existsSync(path));
+   }
 });
 
 test("matches the default Jinja suffix including compound filenames", () => {

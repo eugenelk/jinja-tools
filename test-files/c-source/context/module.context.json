@@ -1,0 +1,66 @@
+{
+   "generator": "jinja-tools",
+   "module": {
+      "name": "sensor-hub",
+      "prefix": "sh",
+      "namespace": "sensor",
+      "version": "1.2.0",
+      "description": "Collects readings from <b>attached sensors</b> and reports them to the host."
+   },
+   "includes": ["stdint.h", "stdbool.h", "stddef.h", "stdint.h"],
+   "defines": [
+      {"name": "MAX_SENSORS", "value": 8},
+      {"name": "DEFAULT_RATE_HZ", "value": 100}
+   ],
+   "enums": [
+      {
+         "name": "state",
+         "members": [
+            {"name": "IDLE", "value": 0},
+            {"name": "RUNNING", "value": 1},
+            {"name": "FAULT", "value": 2}
+         ]
+      }
+   ],
+   "structs": [
+      {
+         "name": "config",
+         "fields": [
+            {"type": "uint32_t", "name": "rate_hz", "doc": "Sampling rate in hertz"},
+            {"type": "uint8_t", "name": "channels"},
+            {"type": "bool", "name": "enabled", "doc": "True while sampling is on"}
+         ]
+      },
+      {
+         "name": "reading",
+         "fields": [
+            {"type": "int32_t", "name": "value"},
+            {"type": "uint64_t", "name": "timestamp", "doc": "Milliseconds since start"}
+         ]
+      }
+   ],
+   "functions": [
+      {
+         "name": "init",
+         "returns": "int",
+         "doc": "Prepares the module for use",
+         "params": [{"type": "const sh_config_t *", "name": "config"}],
+         "default": -1
+      },
+      {
+         "name": "read",
+         "returns": "bool",
+         "doc": "Fetches the latest reading from one channel",
+         "params": [
+            {"type": "uint8_t", "name": "channel"},
+            {"type": "sh_reading_t *", "name": "out"}
+         ],
+         "default": 0
+      },
+      {
+         "name": "reset_counters",
+         "static": true
+      }
+   ],
+   "features": {"logging": true}
+}

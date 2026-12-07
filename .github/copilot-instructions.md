@@ -2,7 +2,7 @@
 - Place all source files into the ${workspaceFolder}/src directory.
 - Fully document all APIs
 - create tests for all APIs and place them into the ${workspaceFolder}/tests directory.
-- create packaged VSX in the ${workspaceFolder}/_release directory.
+- create packaged VSIX in the ${workspaceFolder}/_release directory.
 - use 3 spaces tab stops and always replace tabs with spaces.
 
 # Python
@@ -13,5 +13,8 @@
 
 # VSIX
 - do not create packages during development, only create packages for release upon request
+
+# README
+- do not update readme.md unless explicitly requested
 
 

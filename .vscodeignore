@@ -1,9 +1,12 @@
+_build/**
 .vscode/**
 .github/**
-_test-files/**
+test-files/**
 tests/**
-out/tests/**
 node_modules/**
+src/**/*.ts
 tsconfig.json
 .gitignore
 .gitattributes
+requirements.txt
+**/*.gif

@@ -1,0 +1,48 @@
+{#-
+   ============================================================================
+   api_base.json.jinja
+   ----------------------------------------------------------------------------
+   Base template for every JSON API document rendered by the application.
+   Child templates load it through the template loader API name:
+
+      {% extends "base/api_base.json.jinja" %}
+
+   Blocks exposed to children:
+      metadata    - service description keys (must end with a comma)
+      security    - authentication section (must end with a comma)
+      endpoints   - list of endpoints (must end with a comma)
+      extensions  - free form trailing keys (must NOT end with a comma)
+
+   Filters named userfilterN are provided by the host application at runtime.
+   ============================================================================
+-#}
+{% import "macros/json_helpers.jinja" as json %}
+{% from "macros/validators.jinja" import require, one_of as enum_check %}
+{% set schema_version = schema_version | default("1.0") %}
+{% set generator = generator | default("jinja-tools") %}
+{#- Fail fast when a mandatory context value is missing -#}
+{{ require(service, "service") }}
+{
+   "$schema": {{ ("https://example.com/schemas/" ~ schema_version ~ ".json") | tojson }},
+   "generatedBy": {{ generator | upper | userfilter0 | tojson }},
+   {% block metadata %}
+   {# Default metadata, children normally override this block #}
+   "metadata": {% include "partials/metadata.json.jinja" %},
+   {% endblock metadata %}
+   {% block security %}
+   {% include "partials/security.json.jinja" ignore missing %}
+   {% endblock security %}
+   {% block endpoints %}
+   "endpoints": [],
+   {% endblock endpoints %}
+   {# Section that is only emitted for non production deployments #}
+   {% if environment is defined and environment != "production" %}
+   "debug": {
+      {{ json.kv("environment", environment) }}
+      {{ json.kv("trace", trace | default(false) | userfilter1("trace-mode"), last=true) }}
+   },
+   {% endif %}
+   {% block extensions %}
+   "extensions": {}
+   {% endblock extensions %}
+}

@@ -1,0 +1,64 @@
+{#- ---------------------------------------------------------------------------
+   module.cpp.jinja
+   C++ wrapper around the C module: a namespace, one class per struct and a
+   facade class that owns the module state.
+
+   Exercises: import / from-import of the same macro library, set with a
+   namespace object, nested for loops, if / elif / else, call blocks,
+   whitespace control and non standard filters (userfilterN).
+   Sample context: context/module.context.json
+--------------------------------------------------------------------------- -#}
+{% import "macros/c_helpers.jinja" as c %}
+{% from "macros/c_helpers.jinja" import doc as comment, param_list %}
+{% set prefix = module.prefix | default(module.name | replace("-", "_")) %}
+{% set ns = module.namespace | default(prefix) %}
+{% set totals = namespace(fields=0) %}
+{% include "partials/license_header.jinja" %}
+
+#include "{{ module.name | replace("-", "_") }}.h"
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace {{ ns }} {
+
+{# One wrapper class per struct #}
+{% for s in structs | default([]) %}
+{% set cls = s.name | title | replace("_", "") | userfilter4 %}
+{{ comment("Wrapper for " ~ prefix ~ "_" ~ s.name ~ "_t") }}
+class {{ cls }} {
+public:
+   explicit {{ cls }}(const {{ prefix }}_{{ s.name }}_t &raw) : raw_(raw) {}
+   {% for f in s.fields %}
+   {% set totals.fields = totals.fields + 1 %}
+
+   {{ f.type }} {{ f.name }}() const { return raw_.{{ f.name }}; }
+   {% endfor %}
+
+private:
+   {{ prefix }}_{{ s.name }}_t raw_;
+};
+
+{% endfor %}
+{# The facade exposes the module functions as members #}
+class Hub {
+public:
+   Hub() = default;
+   {% for fn in functions | default([]) | rejectattr("static") %}
+
+   {{ comment(fn.doc | default(fn.name)) }}
+   {% if fn.returns is not defined %}
+   void {{ fn.name }}({{ param_list(fn.params) }}) { {{ prefix }}_{{ fn.name }}({{ fn.params | default([]) | map(attribute="name") | join(", ") }}); }
+   {% elif fn.returns == "bool" %}
+   bool {{ fn.name }}({{ param_list(fn.params) }}) { return {{ prefix }}_{{ fn.name }}({{ fn.params | map(attribute="name") | join(", ") }}); }
+   {% else %}
+   {{ fn.returns }} {{ fn.name }}({{ param_list(fn.params) }}) { return {{ prefix }}_{{ fn.name }}({{ fn.params | map(attribute="name") | join(", ") }}); }
+   {% endif %}
+   {% endfor %}
+
+   std::size_t wrapped_fields() const { return {{ totals.fields }}; }
+};
+
+}  // namespace {{ ns }}

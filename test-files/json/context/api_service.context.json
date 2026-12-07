@@ -1,0 +1,61 @@
+{
+   "schema_version": "2.1",
+   "environment": "staging",
+   "created": "2026-01-15T10:30:00Z",
+   "service": {
+      "name": "  order management  ",
+      "version": "3.2.1",
+      "description": "<p>Creates and tracks <b>customer orders</b>.</p>",
+      "owner": "platform-team",
+      "homepage": "https://example.com/orders",
+      "tags": ["Orders", "billing", "orders", "Core"],
+      "auth": {
+         "type": "oauth2",
+         "scopes": ["orders.read", "orders.write"],
+         "rate_limit": 120
+      }
+   },
+   "endpoints": [
+      {
+         "path": "orders/{id}",
+         "method": "get",
+         "summary": "Fetch one order",
+         "latency": 0.12,
+         "params": [
+            {"name": "id", "in": "path", "required": true, "type": "integer"}
+         ],
+         "responses": {"200": "OK", "404": "Not found"}
+      },
+      {
+         "path": "/orders/",
+         "method": "post",
+         "summary": "Create an order",
+         "latency": 0.45,
+         "params": [
+            {"name": "dryRun", "type": "boolean", "enabled": true},
+            {"name": "legacy", "enabled": false}
+         ]
+      },
+      {
+         "path": "orders/export",
+         "method": "trace",
+         "deprecated": true,
+         "latency": 1.8
+      },
+      {
+         "path": "internal/debug",
+         "method": "get",
+         "hidden": true
+      }
+   ],
+   "extras": {
+      "Build-Id": "r-2041",
+      "Region": "eu-west-1"
+   },
+   "checks": [
+      {"name": "database", "ok": true, "latency": 0.004, "labels": ["Primary", "SQL"]},
+      {"name": "cache", "ok": false, "latency": 0.2}
+   ],
+   "node": "node-07",
+   "uptime": 86400
+}

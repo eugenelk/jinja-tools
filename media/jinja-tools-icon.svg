@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+   <title>Jinja Tools</title>
+   <defs>
+      <linearGradient id="gear-face" x1="0%" y1="0%" x2="100%" y2="100%">
+         <stop offset="0%" stop-color="#FFE36E"/>
+         <stop offset="45%" stop-color="#FFCB05"/>
+         <stop offset="100%" stop-color="#E6A900"/>
+      </linearGradient>
+      <linearGradient id="gear-side" x1="0%" y1="0%" x2="0%" y2="100%">
+         <stop offset="0%" stop-color="#C99300"/>
+         <stop offset="100%" stop-color="#8F6100"/>
+      </linearGradient>
+      <filter id="gear-shadow" x="-20%" y="-20%" width="150%" height="150%">
+         <feDropShadow dx="1" dy="2" stdDeviation="1.5" flood-color="#00314D" flood-opacity="0.55"/>
+      </filter>
+      <path id="gear-shape" fill-rule="evenodd" d="M101.05 178.54 L114.77 182.55 L114.77 205.45 L101.05 209.46 L100.55 210.68 L107.41 223.22 L91.22 239.41 L78.68 232.55 L77.46 233.05 L73.45 246.77 L50.55 246.77 L46.54 233.05 L45.32 232.55 L32.78 239.41 L16.59 223.22 L23.45 210.68 L22.95 209.46 L9.23 205.45 L9.23 182.55 L22.95 178.54 L23.45 177.32 L16.59 164.78 L32.78 148.59 L45.32 155.45 L46.54 154.95 L50.55 141.23 L73.45 141.23 L77.46 154.95 L78.68 155.45 L91.22 148.59 L107.41 164.78 L100.55 177.32 Z M79 194 A17 17 0 1 0 45 194 A17 17 0 1 0 79 194 Z"/>
+   </defs>
+   <g fill="#0076B6">
+      <path d="M8 30 Q128 70 248 30 L240 62 Q128 92 16 62 Z"/>
+      <rect x="38" y="76" width="180" height="16" rx="2"/>
+      <rect x="120" y="90" width="16" height="30"/>
+      <rect x="26" y="118" width="204" height="20" rx="2"/>
+      <path d="M70 90 L94 90 L90 250 L60 250 Z"/>
+      <path d="M162 90 L186 90 L196 250 L166 250 Z"/>
+      <g transform="translate(-35.049 0)">
+         <g filter="url(#gear-shadow)" transform="translate(194 0) scale(0.8660254 1) translate(-194 0)">
+            <g fill="url(#gear-side)">
+               <use href="#gear-shape" x="142"/>
+               <use href="#gear-shape" x="141"/>
+               <use href="#gear-shape" x="140"/>
+               <use href="#gear-shape" x="139"/>
+               <use href="#gear-shape" x="138"/>
+               <use href="#gear-shape" x="137"/>
+               <use href="#gear-shape" x="136"/>
+               <use href="#gear-shape" x="135"/>
+               <use href="#gear-shape" x="134"/>
+               <use href="#gear-shape" x="133"/>
+            </g>
+            <use href="#gear-shape" x="132" fill="url(#gear-face)"/>
+         </g>
+      </g>
+   </g>
+</svg>

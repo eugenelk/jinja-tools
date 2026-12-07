@@ -1,0 +1,66 @@
+{#- ---------------------------------------------------------------------------
+   module.c.jinja
+   C implementation of the module declared by module.h.jinja.
+
+   Exercises: macro import and call blocks, set with filters, nested loops,
+   conditional compilation and several non standard filters (userfilterN).
+   Sample context: context/module.context.json
+--------------------------------------------------------------------------- -#}
+{% import "macros/c_helpers.jinja" as c %}
+{% set prefix = module.prefix | default(module.name | replace("-", "_")) %}
+{% set private = functions | default([]) | selectattr("static") | list %}
+{% set logging = features.logging | default(false) %}
+{% include "partials/license_header.jinja" %}
+
+#include "{{ module.name | replace("-", "_") }}.h"
+{% if logging %}
+#include <stdarg.h>
+#include <stdio.h>
+{% endif %}
+
+{# State shared by the whole translation unit #}
+static {{ prefix }}_config_t {{ prefix }}_config;
+static unsigned long {{ prefix }}_calls;
+{% for e in enums | default([]) | selectattr("name", "equalto", "state") %}
+
+static const char *const {{ prefix }}_state_names[] = {
+   {% for v in e.members %}
+   [{{ prefix | upper }}_{{ e.name | upper }}_{{ v.name }}] = "{{ v.name | lower }}",
+   {% endfor %}
+};
+{% endfor %}
+{% if private %}
+
+{# Forward declarations of the file-local functions #}
+{% for fn in private %}
+{{ c.prototype(prefix, fn, "static") }};
+{% endfor %}
+{% endif %}
+
+{# One definition per function. Void functions get an empty body #}
+{% for fn in functions | default([]) %}
+
+{% if fn.doc %}
+{{ c.doc(fn.doc) }}
+{% endif %}
+{{ c.prototype(prefix, fn, "static" if fn.static) }}
+{
+   {{ prefix }}_calls++;
+   {% if fn.returns | default("void") == "void" %}
+   /* nothing to return from {{ fn.name | userfilter3 }} */
+   {% else %}
+   return {{ fn.default | default(0) }};
+   {% endif %}
+}
+{% endfor %}
+{% if logging %}
+
+void {{ prefix }}_log(const char *format, ...)
+{
+   va_list args;
+
+   va_start(args, format);
+   vfprintf(stderr, format, args);
+   va_end(args);
+}
+{% endif %}

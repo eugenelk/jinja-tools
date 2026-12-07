@@ -1,0 +1,37 @@
+{#-
+   json_helpers.jinja
+   Reusable macros for emitting JSON fragments. Import with:
+      {% import "macros/json_helpers.jinja" as json %}
+-#}
+
+{#- Emits one `"key": value` pair; `last` suppresses the trailing comma -#}
+{% macro kv(key, value, last=false) -%}
+   "{{ key }}": {{ value | tojson }}{{ "" if last else "," }}
+{%- endmacro %}
+
+{#- Emits a JSON array from any iterable of scalars -#}
+{% macro string_list(items, transform=none) -%}
+   [
+   {%- for item in items | default([], true) -%}
+      {{ (item | userfilter2(transform) if transform else item) | tojson }}
+      {{- "," if not loop.last -}}
+   {%- endfor -%}
+   ]
+{%- endmacro %}
+
+{#- Emits a JSON object from a dict, skipping entries whose value is none -#}
+{% macro dict_to_object(data, indent=3) -%}
+   {%- set pairs = data | dictsort | rejectattr("1", "none") | list -%}
+   {
+   {%- for name, value in pairs %}
+      {{ name | tojson }}: {{ value | tojson }}{{ "," if not loop.last }}
+   {%- endfor %}
+   }
+{%- endmacro %}
+
+{#- Wraps the caller body in an object keyed by `name` -#}
+{% macro section(name, last=false) -%}
+   {{ name | tojson }}: {
+      {{ caller() | trim }}
+   }{{ "" if last else "," }}
+{%- endmacro %}
