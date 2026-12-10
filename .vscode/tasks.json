@@ -54,6 +54,26 @@
         "run",
         "package"
       ],
+      "dependsOn": "Restore Node Dependencies",
+      "dependsOrder": "sequence",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "focus": false
+      }
+    },
+    {
+      "label": "Restore Node Dependencies",
+      "type": "process",
+      "command": "npm.cmd",
+      "args": [
+        "ci"
+      ],
       "options": {
         "cwd": "${workspaceFolder}"
       },

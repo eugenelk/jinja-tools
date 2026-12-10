@@ -2,8 +2,8 @@
    "name": "jinja-tools",
    "displayName": "Jinja Tools",
    "description": "Syntax highlighting, completion, basic error parsing and outline for Jinja templates in Visual Studio Code.",
-   "version": "0.0.4",
-   "publisher": "eugenelk",
+   "version": "1.0.0",
+   "publisher": "EugeneK",
    "license": "MIT",
    "icon": "media/icon.png",
    "repository": {
