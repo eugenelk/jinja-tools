@@ -1,0 +1,82 @@
+{#target:make#}
+{#-
+   example.mk.jinja
+   ----------------------------------------------------------------------------
+   Showcase template for the Jinja Tools extension: a GNU makefile next to the
+   Jinja statements that generate it. The render target is make because of the
+   directive on the first line (the .mk.jinja file name would select it too),
+   so the outline shows both parts, merged by position.
+
+   Features to demonstrate:
+      - outline: variables, rules with recipes, conditionals, define blocks and
+        includes, nested inside the for and if blocks that produce them
+      - Show Jinja Only / Show Render Target Only in the Outline toolbar
+      - fold / unfold of Jinja blocks
+      - open imported template (right click on the import below)
+      - diagnostics (try removing an endfor)
+-#}
+{% import "macros/make_helpers.jinja" as helpers %}
+
+{# ---- Defaults, used when the host application supplies no value ---- #}
+{% set project = project | default("demo") %}
+{% set sources = sources | default(["main.c", "util.c", "log.c"]) %}
+{% set tools = tools | default({"cc": "gcc", "ar": "ar"}) %}
+{% set TAB = "\t" %}
+
+# Generated makefile for {{ project }}
+
+CC      := {{ tools.cc }}
+AR      := {{ tools.ar }}
+CFLAGS  ?= -O2 -Wall
+OBJDIR  := build
+TARGET  := $(OBJDIR)/{{ project }}
+Q       ?= @
+
+-include $(wildcard $(OBJDIR)/*.d)
+
+ifeq ($(OS),Windows_NT)
+EXE := .exe
+else ifdef UNIX
+EXE := .out
+else
+EXE :=
+endif
+
+{{ project | upper }}_SOURCES := \
+{% for source in sources %}
+   {{ source }} \
+{% endfor %}
+
+{{ project | upper }}_OBJECTS := $(patsubst %.c,$(OBJDIR)/%.o,$({{ project | upper }}_SOURCES))
+
+define print_banner
+@echo "=============================="
+@echo " $(1)"
+@echo "=============================="
+endef
+
+.PHONY: all clean
+
+all: $(TARGET)$(EXE)
+{{ TAB }}$(call print_banner,Build complete)
+
+$(TARGET)$(EXE): $({{ project | upper }}_OBJECTS)
+{{ TAB }}@echo "LD   $@"
+{{ TAB }}$(Q)$(CC) -o $@ $^
+
+$(OBJDIR):
+{{ TAB }}$(Q)mkdir -p $@
+
+{# One compile rule per source file #}
+{% for source in sources %}
+{{ helpers.compile_rule(source) }}
+{% endfor %}
+
+{% if tools.ar %}
+$(OBJDIR)/lib{{ project }}.a: $({{ project | upper }}_OBJECTS)
+{{ TAB }}@echo "AR   $@"
+{{ TAB }}$(Q)$(AR) rcs $@ $^
+{% endif %}
+
+clean:
+{{ TAB }}$(Q)rm -rf $(OBJDIR)

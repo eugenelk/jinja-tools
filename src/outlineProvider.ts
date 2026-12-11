@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { CSymbolKind, buildCOutline } from "./cOutline";
 import { JsonSymbolKind, buildJsonOutline } from "./jsonOutline";
+import { MakeSymbolKind, buildMakeOutline } from "./makeOutline";
 import { OutlineKind, OutlineNode, maskJinja, parseTemplate } from "./jinjaParser";
 import { OutlineMode, OutlineOrigin, OutlineScope, RangedNode, filterControlFlow, hideItems, mergeByContainment, planOutlineExpansion, selectOutlineParts } from "./outline";
 import { RenderTarget, LanguageTarget, findRenderTarget, isCTarget, targetFileExtension } from "./renderTarget";
@@ -60,6 +61,15 @@ const cSymbolKinds: Record<CSymbolKind, vscode.SymbolKind> = {
    typedef: vscode.SymbolKind.Class,
    macro: vscode.SymbolKind.Function,
    constant: vscode.SymbolKind.Constant,
+   include: vscode.SymbolKind.File,
+   conditional: vscode.SymbolKind.Boolean,
+   directive: vscode.SymbolKind.Property,
+};
+
+const makeSymbolKinds: Record<MakeSymbolKind, vscode.SymbolKind> = {
+   rule: vscode.SymbolKind.Method,
+   variable: vscode.SymbolKind.Variable,
+   define: vscode.SymbolKind.Function,
    include: vscode.SymbolKind.File,
    conditional: vscode.SymbolKind.Boolean,
    directive: vscode.SymbolKind.Property,
@@ -127,8 +137,8 @@ const outlineKindSettings = new Map<vscode.SymbolKind, string>([
  * Outline view toolbar then combines or separates the two parts on request (everything,
  * only Jinja, only the render target) without parsing the template again.
  *
- * The JSON outline and the C header, C source and C++ source outlines are built by
- * tolerant parsers in memory (see {@link buildJsonOutline} and {@link buildCOutline}),
+ * The JSON outline, the C header, C source and C++ source outlines, and the makefile outline are built by
+ * tolerant parsers in memory (see {@link buildJsonOutline}, {@link buildCOutline} and {@link buildMakeOutline}),
  * which never fail on the declarations that Jinja statements leave behind. HTML, XML and
  * YAML use VS Code's built-in symbol providers, which only work on documents of their own
  * language: the template is masked into a copy of the same length with the Jinja syntax
@@ -341,6 +351,21 @@ export class JinjaOutline implements vscode.Disposable, vscode.TextDocumentConte
                name: symbol.name,
                detail: symbol.detail,
                kind: cSymbolKinds[symbol.kind],
+               origin: "target",
+               selectionStart: symbol.selectionStart,
+               selectionEnd: symbol.selectionEnd,
+            },
+         }));
+      }
+      if (target === "make") {
+         return buildMakeOutline(maskJinja(text, "word"), text).map((symbol) => ({
+            start: symbol.start,
+            end: symbol.end,
+            children: [],
+            value: {
+               name: symbol.name,
+               detail: symbol.detail,
+               kind: makeSymbolKinds[symbol.kind],
                origin: "target",
                selectionStart: symbol.selectionStart,
                selectionEnd: symbol.selectionEnd,

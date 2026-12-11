@@ -49,13 +49,8 @@
     {
       "label": "Package Extension",
       "type": "process",
-      "command": "npm.cmd",
-      "args": [
-        "run",
-        "package"
-      ],
-      "dependsOn": "Restore Node Dependencies",
-      "dependsOrder": "sequence",
+      "command": "${workspaceFolder}\\package-extension.bat",
+      "args": [],
       "options": {
         "cwd": "${workspaceFolder}"
       },

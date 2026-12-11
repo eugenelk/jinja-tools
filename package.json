@@ -2,7 +2,7 @@
    "name": "jinja-tools",
    "displayName": "Jinja Tools",
    "description": "Syntax highlighting, completion, basic error parsing and outline for Jinja templates in Visual Studio Code.",
-   "version": "1.0.0",
+   "version": "1.1.0",
    "publisher": "EugeneK",
    "license": "MIT",
    "icon": "media/icon.png",
@@ -339,6 +339,9 @@
       "compile": "tsc -p .",
       "test": "npm run compile && node --test _build/out/tests",
       "package": "node scripts/package.js"
+   },
+   "overrides": {
+      "minimatch": "^11.0.8"
    },
    "devDependencies": {
       "@types/node": "^22.15.0",

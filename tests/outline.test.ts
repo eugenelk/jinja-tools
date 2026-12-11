@@ -45,7 +45,7 @@ test("reads the render target from a comment directive and defaults to text", ()
    assert.equal(findRenderTarget("{#target:YAML#}").target, "yaml");
    assert.equal(findRenderTarget("{# nothing #}").target, "text");
    assert.deepEqual(findRenderTarget("{{ x }}"), { target: "text" });
-   for (const name of ["text", "json", "html", "xml", "yaml", "h", "c", "cpp"]) {
+   for (const name of ["text", "json", "html", "xml", "yaml", "h", "c", "cpp", "make"]) {
       assert.equal(findRenderTarget(`{# target: ${name} #}`).target, name);
    }
 });
@@ -101,6 +101,8 @@ test("accepts short C and C++ targets and existing aliases in any case", () => {
    assert.equal(target("c++"), "cpp");
    assert.equal(target("cxx"), "cpp");
    assert.equal(target("yml"), "yaml");
+   assert.equal(target("MK"), "make");
+   assert.equal(target("Makefile"), "make");
    assert.equal(target("csharp"), "text");
 
    assert.deepEqual(parseTemplate("{# target: cpp #}").problems, []);
@@ -125,6 +127,12 @@ test("infers the render target from the final identifier before .jinja", () => {
       ["config.YmL.jinja", "yaml"],
       [String.raw`C:\templates.with.dots\config.debug.JSON.JINJA`, "json"],
       [".json.jinja", "json"],
+      ["rules.mk.jinja", "make"],
+      ["rules.MAK.jinja", "make"],
+      ["rules.make.jinja", "make"],
+      ["Makefile.jinja", "make"],
+      ["GNUmakefile.jinja", "make"],
+      [String.raw`C:\build\makefile.JINJA`, "make"],
    ] as const;
    for (const [path, target] of cases) {
       assert.deepEqual(findRenderTarget("", path), { target }, path);
@@ -159,14 +167,14 @@ test("gives a directive precedence over an inferred filename target", () => {
 
 test("maps each target to the file extension of its language and recognizes the C and C++ targets", () => {
    assert.deepEqual(
-      (["json", "html", "xml", "yaml", "h", "c", "cpp"] as const).map(targetFileExtension),
-      ["json", "html", "xml", "yaml", "h", "c", "cpp"],
+      (["json", "html", "xml", "yaml", "h", "c", "cpp", "make"] as const).map(targetFileExtension),
+      ["json", "html", "xml", "yaml", "h", "c", "cpp", "mk"],
    );
    assert.deepEqual(
-      (["json", "html", "xml", "yaml", "h", "c", "cpp"] as const).map(isCTarget),
-      [false, false, false, false, true, true, true],
+      (["json", "html", "xml", "yaml", "h", "c", "cpp", "make"] as const).map(isCTarget),
+      [false, false, false, false, true, true, true, false],
    );
-   for (const target of ["h", "c", "cpp"] as const) {
+   for (const target of ["h", "c", "cpp", "make"] as const) {
       assert.deepEqual(selectOutlineParts("all", target), { jinja: true, standard: true });
       assert.deepEqual(selectOutlineParts("target", target), { jinja: false, standard: true });
    }

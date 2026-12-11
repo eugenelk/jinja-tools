@@ -1,8 +1,8 @@
 /**
  * Render targets a template can use. `text` is the default and means no target language.
- * `h`, `c` and `cpp` produce a C header, a C source file and a C++ source file.
+ * `h`, `c` and `cpp` produce a C header, a C source file and a C++ source file, and `make` a GNU makefile.
  */
-export const renderTargets = ["text", "json", "html", "xml", "yaml", "h", "c", "cpp"] as const;
+export const renderTargets = ["text", "json", "html", "xml", "yaml", "h", "c", "cpp", "make"] as const;
 
 export type RenderTarget = (typeof renderTargets)[number];
 
@@ -27,7 +27,14 @@ const aliases = new Map<string, RenderTarget>([
    ["c++", "cpp"],
    ["cxx", "cpp"],
    ["yml", "yaml"],
+   ["mk", "make"],
+   ["mak", "make"],
+   ["makefile", "make"],
+   ["gnumakefile", "make"],
 ]);
+
+// Makefiles that have no extension to name them, such as `Makefile.jinja`.
+const makefileName = /^(?:gnu)?makefile\.jinja$/i;
 
 const directive = /^([ \t]*)\{#[ \t]*target[ \t]*:[ \t]*([^\s#}]*)[ \t]*#\}(?=[ \t]*$)/im;
 
@@ -39,8 +46,9 @@ const directive = /^([ \t]*)\{#[ \t]*target[ \t]*:[ \t]*([^\s#}]*)[ \t]*#\}(?=[ 
  * The first directive in the
  * text takes precedence over the filename, even if it is unsupported. Without a
  * directive, the dot-delimited name immediately before `.jinja` in a filename
- * such as `config.json.jinja` identifies the target. Names are not case sensitive, `_` may
- * be used for `-`, and aliases such as `c++` and `yml` are accepted. A template
+ * such as `config.json.jinja` identifies the target, and so do `Makefile.jinja` and
+ * `GNUmakefile.jinja`. Names are not case sensitive, `_` may
+ * be used for `-`, and aliases such as `c++`, `yml`, `mk` and `mak` are accepted. A template
  * without a supported target renders as `text`.
  *
  * @param text Full template text.
@@ -51,7 +59,7 @@ export function findRenderTarget(text: string, filePath?: string): RenderTargetD
    const match = directive.exec(text);
    if (!match) {
       const filename = filePath?.slice(Math.max(filePath.lastIndexOf("/"), filePath.lastIndexOf("\\")) + 1);
-      const name = filename && /\.([^.]+)\.jinja$/i.exec(filename)?.[1];
+      const name = filename && (/\.([^.]+)\.jinja$/i.exec(filename)?.[1] ?? (makefileName.test(filename) ? "make" : undefined));
       return { target: name ? resolveTarget(name) ?? "text" : "text" };
    }
 
@@ -76,7 +84,7 @@ function resolveTarget(declared: string): RenderTarget | undefined {
  * @returns The corresponding file extension, without a leading dot.
  */
 export function targetFileExtension(target: LanguageTarget): string {
-   return target;
+   return target === "make" ? "mk" : target;
 }
 
 /**

@@ -1,0 +1,22 @@
+{#-
+   make_helpers.jinja
+   ----------------------------------------------------------------------------
+   Macros imported by example.mk.jinja. Makefile recipes must start with a tab,
+   so the TAB variable is set here and used as the first thing on a recipe line.
+-#}
+{% set TAB = "\t" %}
+
+{# One compile rule: object file from a source file #}
+{% macro compile_rule(source, flags="$(CFLAGS)") -%}
+{% set object = source | replace(".c", ".o") %}
+$(OBJDIR)/{{ object }}: {{ source }} | $(OBJDIR)
+{{ TAB }}@echo "CC   $<"
+{{ TAB }}$(Q)$(CC) {{ flags }} -c $< -o $@
+{%- endmacro %}
+
+{# One phony convenience target that runs a single command #}
+{% macro phony_target(name, command) -%}
+.PHONY: {{ name }}
+{{ name }}:
+{{ TAB }}$(Q){{ command }}
+{%- endmacro %}
